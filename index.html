@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>红外小目标检测可交互可视化页面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2d3748;
+        }
+        .header h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #718096;
+            font-size: 16px;
+        }
+        .control-panel {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .file-upload {
+            flex: 1;
+            min-width: 200px;
+        }
+        .file-upload label {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #4299e1;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .file-upload label:hover {
+            background-color: #3182ce;
+        }
+        .file-upload input {
+            display: none;
+        }
+        .threshold-control {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .threshold-control label {
+            color: #2d3748;
+            font-weight: 500;
+        }
+        .threshold-control input {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background-color: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .threshold-control input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: #4299e1;
+            cursor: pointer;
+        }
+        .threshold-value {
+            width: 60px;
+            text-align: center;
+            padding: 4px 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            color: #2d3748;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .btn-save {
+            background-color: #48bb78;
+            color: white;
+        }
+        .btn-save:hover {
+            background-color: #38a169;
+        }
+        .btn-reset {
+            background-color: #ed8936;
+            color: white;
+        }
+        .btn-reset:hover {
+            background-color: #dd6b20;
+        }
+        .result-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+        }
+        #img {
+            max-width: 100%;
+            max-height: 600px;
+            border-radius: 8px;
+        }
+        #canvas {
+            position: absolute;
+            pointer-events: none;
+        }
+        .empty-tip {
+            color: #718096;
+            font-size: 18px;
+            text-align: center;
+            padding: 40px;
+        }
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #4299e1;
+            font-size: 18px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>PyTorch 目标检测可视化交互页面</h2>
+        <p>上传图片 → 调节阈值 → 查看检测结果 → 保存结果</p>
+    </div>
+
+    <div class="control-panel">
+        <div class="file-upload">
+            <label for="fileInput">选择图片</label>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <div class="threshold-control">
+            <label for="threshold">检测阈值：</label>
+            <input type="range" id="threshold" min="0.1" max="1.0" step="0.05" value="0.5">
+            <input type="text" id="thresholdValue" class="threshold-value" value="0.5" readonly>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-save" id="saveBtn" disabled>保存检测结果</button>
+            <button class="btn btn-reset" id="resetBtn" disabled>重置</button>
+        </div>
+    </div>
+
+    <div class="result-container">
+        <div class="empty-tip" id="emptyTip">请上传一张图片开始检测</div>
+        <div class="loading" id="loading">检测中，请稍候...</div>
+        <img id="img" style="display: none;">
+        <canvas id="canvas" style="display: none;"></canvas>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const fileInput = document.getElementById('fileInput');
+        const img = document.getElementById('img');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const threshold = document.getElementById('threshold');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const saveBtn = document.getElementById('saveBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const emptyTip = document.getElementById('emptyTip');
+        const loading = document.getElementById('loading');
+        let currentFile = null; // 保存当前上传的文件
+
+        // 阈值调节（实时显示阈值）
+        threshold.addEventListener('input', () => {
+            thresholdValue.value = threshold.value;
+            // 如果已有图片，重新检测
+            if (currentFile) {
+                detectImage(currentFile, threshold.value);
+            }
+        });
+
+        // 上传图片
+        fileInput.addEventListener('change', (e) => {
+            currentFile = e.target.files[0];
+            if (!currentFile) return;
+
+            // 显示加载状态
+            emptyTip.style.display = 'none';
+            img.style.display = 'none';
+            canvas.style.display = 'none';
+            loading.style.display = 'block';
+
+            // 预览原图 + 检测
+            img.src = URL.createObjectURL(currentFile);
+            img.onload = () => {
+                detectImage(currentFile, threshold.value);
+            };
+
+            // 启用按钮
+            saveBtn.disabled = false;
+            resetBtn.disabled = false;
+        });
+
+        // 检测图片（调用PyTorch后端）
+        async function detectImage(file, thresholdVal) {
+            const formData = new FormData();
+            formData.append('image', file);
+            formData.append('threshold', thresholdVal);
+            try {
+                const res = await fetch('http://127.0.0.1:5000/detect', {
+                    method: 'POST', body: formData
+                });
+                const data = await res.json();
+                loading.style.display = 'none';
+                img.style.display = 'block';
+                canvas.style.display = 'block';
+
+                // 1. 图片原始尺寸
+                const realW = img.naturalWidth;
+                const realH = img.naturalHeight;
+                // 2. 图片实际显示尺寸
+                const dispW = img.offsetWidth;
+                const dispH = img.offsetHeight;
+                // 3. 图片在容器内的偏移（居中产生的左右、上下留白）
+                const imgLeft = img.offsetLeft;
+                const imgTop = img.offsetTop;
+                // 4. 缩放比例
+                const scaleX = dispW / realW;
+                const scaleY = dispH / realH;
+
+                // 画布和图片完全重合
+                canvas.width = dispW;
+                canvas.height = dispH;
+                canvas.style.left = `${imgLeft}px`;
+                canvas.style.top = `${imgTop}px`;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                data.forEach(item => {
+                    let [x1, y1, x2, y2] = item.box;
+                    // 坐标换算：原图坐标 × 缩放比
+                    x1 *= scaleX;
+                    y1 *= scaleY;
+                    x2 *= scaleX;
+                    y2 *= scaleY;
+
+                    const text = `${item.cls} ${(item.score*100).toFixed(1)}%`;
+                    ctx.strokeStyle = "#00ff00";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+                    ctx.fillStyle = "#00ff00";
+                    ctx.fillRect(x1, y1 - 20, ctx.measureText(text).width + 8, 20);
+                    ctx.fillStyle = "#000";
+                    ctx.font = "14px Arial";
+                    ctx.fillText(text, x1 + 4, y1 - 5);
+                });
+                if (data.length === 0) {
+                    ctx.fillStyle = "#f00";
+                    ctx.font = "20px Arial";
+                    ctx.fillText("未检测到目标，请降低阈值", 50, 50);
+                }
+            } catch (err) {
+                loading.style.display = 'none';
+                emptyTip.style.display = 'block';
+                emptyTip.textContent = '检测失败，请检查后端是否运行';
+            }
+        }
+
+        // 保存检测结果
+        saveBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            const formData = new FormData();
+            formData.append('image', currentFile);
+            formData.append('threshold', threshold.value);
+
+            // 触发下载
+            fetch('http://127.0.0.1:5000/save-result', {
+                method: 'POST',
+                body: formData
+            }).then(res => res.blob()).then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'detection_result.jpg';
+                a.click();
+                URL.revokeObjectURL(url);
+            }).catch(err => {
+                alert('保存失败，请重试！');
+                console.error(err);
+            });
+        });
+
+        // 重置
+        resetBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            currentFile = null;
+            img.style.display = 'none';
+            canvas.style.display = 'none';
+            loading.style.display = 'none';
+            emptyTip.style.display = 'block';
+            emptyTip.textContent = '请上传一张图片开始检测';
+            saveBtn.disabled = true;
+            resetBtn.disabled = true;
+            threshold.value = 0.5;
+            thresholdValue.value = 0.5;
+        });
+    </script>
+</body>
+</html>

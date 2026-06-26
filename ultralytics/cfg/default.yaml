@@ -1,0 +1,127 @@
+# Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
+
+# Global configuration YAML with settings and hyperparameters for YOLO training, validation, prediction and export
+# For documentation see https://docs.ultralytics.com/usage/cfg/
+
+task: detect # (str) YOLO task, i.e. detect, segment, classify, pose, obb
+mode: train # (str) YOLO mode, i.e. train, val, predict, export, track, benchmark
+
+# Train settings -------------------------------------------------------------------------------------------------------
+model: # (str, optional) path to model file, i.e. yolov8n.pt, yolov8n.yaml
+data: # (str, optional) path to data file, i.e. coco8.yaml
+epochs: 200 # (int) number of epochs to train for
+time: # (float, optional) number of hours to train for, overrides epochs if supplied
+patience: 20 # (int) 早停耐心值，若连续若干轮无性能提升则终止训练
+batch: 16 # (int) number of images per batch (-1 for AutoBatch)
+imgsz: 640 # (int | list) input images size as int for train and val modes, or list[h,w] for predict and export modes
+save: True # (bool) 是否保存训练检查点和预测结果
+save_period: -1 # (int)每 x 轮保存一次检查点（小于1则禁用）
+cache: False # (bool) 是否使用缓存进行数据加载，选项有 True、ram、disk 或 False。
+device: # (int | str | list) device: CUDA device=0 or [0,1,2,3] or "cpu/mps" or -1 or [-1,-1] to auto-select idle GPUs
+workers: 2 # (int) number of worker threads for data loading (per RANK if DDP)
+project: # (str, optional) 项目名称
+name: # (str, optional) 实验名称，结果保存到 project/name 目录。
+exist_ok: False # (bool) 是否覆盖现有实验
+pretrained: False # (bool | str) 是否使用预训练权重（布尔值或权重路径）
+optimizer: auto # (str) optimizer to use, choices=[SGD, Adam, Adamax, AdamW, NAdam, RAdam, RMSProp, auto]
+verbose: True # (bool) 是否打印详细输出
+seed: 10 # (int) 随机种子以确保结果可复现
+deterministic: True # (bool) 是否启用确定性模式
+single_cls: False # (bool) 是否将多类别数据作为单类别训练
+rect: False # (bool) 如果模式为 train，则进行矩形训练；如果模式为 val，则进行矩形验证
+cos_lr: True # (bool) 是否使用余弦学习率调度器
+close_mosaic: 10 # (int) 最后几轮禁用马赛克增强（0表示禁用）
+resume: False # (bool) 是否从上一个检查点恢复训练
+amp: False    # (bool) 自动混合精度训练，选项包括 True、False，True 表示运行 AMP 检查
+fraction: 1.0 # (float) 用于训练的数据集比例（默认为 1.0，即所有图像）
+profile: False # (bool) 是否在训练期间记录 ONNX 和 TensorRT 的速度
+freeze: None    # (int | list, optional) 冻结前 n 层，或冻结特定层的索引列表
+multi_scale: False # (bool) 是否在训练期间使用多尺度
+# Segmentation
+overlap_mask: True # (bool) 训练期间掩码是否重叠（仅分割训练）
+mask_ratio: 4 # (int) 掩码下采样比例（仅分割训练）
+# Classification
+dropout: 0.0 # (float) 使用 dropout 正则化（仅分类训练）
+
+# Val/Test settings ----------------------------------------------------------------------------------------------------
+val: True # (bool) 训练期间是否验证/测试
+split: val # (str) 验证使用的数据集分割，可以是 val、test 或 train
+save_json: False # (bool) 是否将结果保存为 JSON 文件
+conf: 0.25 # (float, optional) 检测的对象置信度阈值（默认 0.25 预测，0.001 验证）
+iou: 0.7 # (float) NMS 的 IoU 阈值
+max_det: 300 # (int) 每张图像的最大检测数
+half: False # (bool) 是否使用半精度（FP16）
+dnn: False # (bool) 是否使用 OpenCV DNN 进行 ONNX 推理
+plots: True # (bool) 在训练/验证期间是否保存图表和图像
+
+# Predict settings -----------------------------------------------------------------------------------------------------
+source: # (str, optional) source directory for images or videos
+vid_stride: 1 # (int) video frame-rate stride
+stream_buffer: False # (bool) buffer all streaming frames (True) or return the most recent frame (False)
+visualize: False # (bool) visualize model features
+augment: False # (bool) apply image augmentation to prediction sources
+agnostic_nms: False # (bool) class-agnostic NMS
+classes: # (int | list[int], optional) filter results by class, i.e. classes=0, or classes=[0,2,3]
+retina_masks: False # (bool) use high-resolution segmentation masks
+embed: # (list[int], optional) return feature vectors/embeddings from given layers
+
+# Visualize settings ---------------------------------------------------------------------------------------------------
+show: False # (bool) show predicted images and videos if environment allows
+save_frames: False # (bool) save predicted individual video frames
+save_txt: False # (bool) save results as .txt file
+save_conf: False # (bool) save results with confidence scores
+save_crop: False # (bool) save cropped images with results
+show_labels: True # (bool) show prediction labels, i.e. 'person'
+show_conf: True # (bool) show prediction confidence, i.e. '0.99'
+show_boxes: True # (bool) show prediction boxes
+line_width: # (int, optional) line width of the bounding boxes. Scaled to image size if None.
+
+# Export settings ------------------------------------------------------------------------------------------------------
+format: torchscript # (str) format to export to, choices at https://docs.ultralytics.com/modes/export/#export-formats
+keras: False # (bool) use Kera=s
+optimize: False # (bool) TorchScript: optimize for mobile
+int8: False # (bool) CoreML/TF INT8 quantization
+dynamic: False # (bool) ONNX/TF/TensorRT: dynamic axes
+simplify: True # (bool) ONNX: simplify model using `onnxslim`
+opset: # (int, optional) ONNX: opset version
+workspace: # (float, optional) TensorRT: workspace size (GiB), `None` will let TensorRT auto-allocate memory
+nms: False # (bool) CoreML: add NMS
+
+# Hyperparameters ------------------------------------------------------------------------------------------------------
+lr0: 0.01 # (float) 初始学习率。(i.e. SGD=1E-2, Adam=1E-3)
+lrf: 0.001 # (float) 最终学习率 (lr0 * lrf)
+momentum: 0.937 # (float) SGD 动量/Adam beta1
+weight_decay: 0.005 # (float) 优化器权重衰减
+warmup_epochs: 10 # (float) 热身轮数（可以是小数）
+warmup_momentum: 0.8 # (float) 热身初始动量
+warmup_bias_lr: 0.1 # (float)  热身初始偏置学习率。
+box: 7.5 # (float) 边框损失增益。
+cls: 0.7 # (float) 分类损失增益（按像素缩放）
+dfl: 1.5 # (float) DFL 损失增益
+pose: 12.0 # (float) pose loss gain
+kobj: 1.0 # (float) keypoint obj loss gain
+nbs: 64 # (int) 名义批量大小
+hsv_h: 0.05 # (float) 图像 HSV 色调增强（比例)
+hsv_s: 0.9 # (float)  图像 HSV 饱和度增强（比例）
+hsv_v: 0.6 # (float)  图像 HSV 亮度增强（比例）
+degrees: 10 # (float) 图像旋转（±度）
+translate: 0.3 # (float) 图像平移（±比例）
+scale: 0.5 # (float) 图像缩放（±增益）
+shear: 0.0 # (float)图像剪切（±度）
+perspective: 0.0 # (float) 图像透视（±比例），范围 0-0.001
+flipud: 0.0 # (float)  图像上下翻转（概率）
+fliplr: 0.5 # (float) 图像左右翻转（概率）
+bgr: 0.0 # (float) 图像通道 BGR（概率）
+mosaic: 0.0 # (float) 图像马赛克（概率）
+mixup: 0.0 # (float) 图像混合（概率）
+cutmix: 0.0 # (float) image cutmix (probability)
+copy_paste: 0.0 # (float) 分割复制粘贴（概率）
+copy_paste_mode: "flip" # (str) the method to do copy_paste augmentation (flip, mixup)
+auto_augment: randaugment # (str)分类的自动增强策略（randaugment、autoaugment、augmix）
+erasing: 0.4 # (float) 分类训练期间随机擦除的概率（0-0.9），0 表示不擦除，必须小于 1.0
+
+# Custom config.yaml ---------------------------------------------------------------------------------------------------
+cfg: # (str, optional) for overriding defaults.yaml
+
+# Tracker settings ------------------------------------------------------------------------------------------------------
+tracker: botsort.yaml # (str)  追踪器类型，选项包括 botsort.yaml、bytetrack.yaml

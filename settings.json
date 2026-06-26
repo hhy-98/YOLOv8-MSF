@@ -1,0 +1,21 @@
+{
+  "settings_version": "0.0.6",
+  "datasets_dir": "D:\\RJ\\Mywork\\YOLOv8-LFDF\\datasets",
+  "weights_dir": "D:\\RJ\\Mywork\\YOLOv8-LFDF\\YOLOv8-LFDF\\weights",
+  "runs_dir": "D:\\RJ\\Mywork\\YOLOv8-LFDF\\YOLOv8-LFDF\\runs",
+  "uuid": "4e1bcaac21e280d53266cf5f0a9f819f1f00d024f3cfc72a10598d9c1c06e8ed",
+  "sync": true,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": true,
+  "comet": true,
+  "dvc": true,
+  "hub": true,
+  "mlflow": true,
+  "neptune": true,
+  "raytune": true,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": true,
+  "openvino_msg": true
+}
